@@ -30,7 +30,7 @@ final class InsightsView extends LinearLayout {
     }
         @Override public void addView(View child){if(section==null)super.addView(child);else section.addView(child);}
     @Override public void addView(View child,android.view.ViewGroup.LayoutParams params){if(section==null)super.addView(child,params);else section.addView(child,params);}
-    void heading(String value){section=Ui.card(activity);super.addView(section);TextView t=text(value,17);t.setTypeface(null,Typeface.BOLD);section.addView(t);}
+    void heading(String value){section=Ui.card(activity);super.addView(section);TextView t=text(value,17);t.setTypeface(null,Typeface.BOLD);if(!Ui.TIDE){t.setCompoundDrawablesRelative(Tide.icon(activity,R.drawable.tide_chart,Studio.accent()),null,null,null);t.setCompoundDrawablePadding(activity.dp(8));t.setPadding(0,0,0,activity.dp(9));}section.addView(t);}
     Button compact(String value,Runnable action){Button b=activity.button(value,action);b.setTextSize(12);b.setMinHeight(0);b.setMinimumHeight(0);return b;}
     LinearLayout.LayoutParams chip(int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,activity.dp(height),1);p.setMargins(activity.dp(3),activity.dp(3),activity.dp(3),activity.dp(3));return p;}
     void openYear(int selected){year=selected;month=month.withYear(selected);range="年";jumpToMonths=true;render();}
@@ -119,13 +119,14 @@ final class InsightsView extends LinearLayout {
             if(group.length==2)options.addView(new View(activity),chip(48));
             addView(options);
         }
+        Map<String,List<Domain.Event>> currentMonths=Analytics.monthIndex(scoped),previousMonths=Analytics.monthIndex(filtered);
         LinkedHashMap<String,double[]> values=new LinkedHashMap<>();int samples=0;
         for(String key:months){
             YearMonth m=YearMonth.parse(key);LocalDate from=m.atDay(1),to=m.atEndOfMonth();
             if(selectedStart!=null&&selectedStart.isAfter(from))from=selectedStart;
             if(selectedEnd!=null&&selectedEnd.isBefore(to))to=selectedEnd;
-            Analytics.Summary current=Analytics.analyze(scoped,from,to);
-            Analytics.Summary previous=Analytics.analyze(filtered,from.minusYears(1),to.minusYears(1));
+            Analytics.Summary current=Analytics.analyze(currentMonths.getOrDefault(key,Collections.emptyList()),from,to);
+            Analytics.Summary previous=Analytics.analyze(previousMonths.getOrDefault(m.minusYears(1).toString(),Collections.emptyList()),from.minusYears(1),to.minusYears(1));
             samples+=monthlyMetric.equals("次数")||monthlyMetric.equals("天数")?current.base.events:current.base.knownDurations;
             values.put(key,new double[]{metric(current,monthlyMetric),metric(previous,monthlyMetric)});
         }

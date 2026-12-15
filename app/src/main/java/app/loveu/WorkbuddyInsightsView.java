@@ -19,6 +19,31 @@ final class WorkbuddyInsightsView extends LinearLayout {
     YearMonth month=YearMonth.now();
     LocalDate customStart=LocalDate.now().minusMonths(1),customEnd=LocalDate.now();
     WorkbuddyInsightsView(MainActivity activity){super(activity);this.activity=activity;setOrientation(VERTICAL);}
+    int loadGeneration;
+    void loadTide(){
+        final int request=++loadGeneration;
+        final org.json.JSONArray source=activity.root.optJSONArray("events");
+        renderGeneration++;analysisComplete=false;anchors.clear();section=null;removeAllViews();
+        ProgressBar loading=new ProgressBar(activity);addView(loading,new LinearLayout.LayoutParams(-1,activity.dp(52)));
+        new Thread(()->{
+            try{
+                List<Domain.Event> rows=new ArrayList<>(source.length());
+                Map<String,String> names=new HashMap<>();
+                for(int i=0;i<source.length();i++){
+                    Domain.Event item=Vault.eventFromJson(source.getJSONObject(i));
+                    if(item.place!=null)item.place=names.computeIfAbsent(item.place,PlaceLabel::summary);
+                    rows.add(item);
+                }
+                Analytics.Summary ready=Analytics.analyze(rows,null,null);
+                activity.handler.post(()->{
+                    if(!current(request))return;
+                    prepared=ready;bind(rows);
+                });
+            }catch(Exception ex){activity.handler.post(()->{if(current(request)){removeAllViews();addView(activity.button("重新加载",this::loadTide));}});}
+        },"LoveU-analytics").start();
+    }
+    boolean current(int request){return request==loadGeneration&&activity.workbuddyInsights==this&&activity.tide()&&!activity.locked&&!activity.isFinishing()&&!activity.isDestroyed()&&"洞察".equals(activity.tab)&&activity.workbuddyPage.isEmpty();}
+    Analytics.Summary prepared;
     void bind(List<Domain.Event> values){events=new ArrayList<>(values);render();}
     TextView text(String value,int size){return activity.text(value,size,activity.ink);}
     void note(String value){
@@ -31,22 +56,38 @@ final class WorkbuddyInsightsView extends LinearLayout {
     }
         @Override public void addView(View child){if(section==null)super.addView(child);else section.addView(child);}
     @Override public void addView(View child,android.view.ViewGroup.LayoutParams params){if(section==null)super.addView(child,params);else section.addView(child,params);}
-    void heading(String value){section=Ui.card(activity);super.addView(section);TextView t=text(value,17);t.setTypeface(null,Typeface.BOLD);section.addView(t);}
+    final LinkedHashMap<String,View> anchors=new LinkedHashMap<>();
+    void directory(){
+        if(!page.equals("总览")){page="总览";render();}
+        String[] names=anchors.keySet().toArray(new String[0]);
+        if(names.length==0)return;String[] choices=new String[names.length+1];choices[0]="时间与维度";System.arraycopy(names,0,choices,1,names.length);
+        android.app.AlertDialog dialog=new LanguageDialog(activity).setTitle("图表目录").setItems(choices,(d,i)->{
+            if(i==0){openModule("时间与维度");return;}View target=anchors.get(choices[i]);ScrollView scroll=activity.getWindow().getDecorView().findViewWithTag("workbuddy-scroll");
+            if(scroll!=null&&target!=null)scroll.smoothScrollTo(0,getTop()+target.getTop());
+        }).create();JournalRecovery.display(activity,dialog);
+    }
+    void heading(String value){section=Ui.card(activity);anchors.put(value,section);super.addView(section);TextView t=text(value,17);t.setTypeface(null,Typeface.BOLD);if(!Ui.TIDE){t.setCompoundDrawablesRelative(Tide.icon(activity,R.drawable.tide_chart,Studio.accent()),null,null,null);t.setCompoundDrawablePadding(activity.dp(8));t.setPadding(0,0,0,activity.dp(9));}section.addView(t);}
     Button compact(String value,Runnable action){Button b=activity.button(value,action);b.setTextSize(12);b.setMinHeight(0);b.setMinimumHeight(0);return b;}
     LinearLayout.LayoutParams chip(int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,activity.dp(height),1);p.setMargins(activity.dp(3),activity.dp(3),activity.dp(3),activity.dp(3));return p;}
     boolean back(){if(page.equals("总览"))return false;page="总览";render();return true;}
     void openModule(String name){page=name;if(name.equals("全部年份"))allYears=true;if(name.equals("两年对比"))allYears=false;render();}
     void openYear(int selected){year=selected;month=month.withYear(selected);range="年";page="总览";jumpToMonths=true;render();}
+    private int renderGeneration;
+    boolean analysisComplete;
+    private Runnable pendingAnalysis;
+    @Override protected void onDetachedFromWindow(){renderGeneration++;if(pendingAnalysis!=null)removeCallbacks(pendingAnalysis);super.onDetachedFromWindow();}
     void render(){
         android.view.ViewParent parent=getParent();while(parent!=null&&!(parent instanceof ScrollView))parent=parent.getParent();
         final ScrollView scroll=parent instanceof ScrollView?(ScrollView)parent:null;
         final int offset=scroll!=null&&page.equals(renderedPage)?scroll.getScrollY():0;
         boolean jumping=jumpToMonths;renderedPage=page;
         renderContent();
-        if(scroll!=null&&!jumping)post(()->scroll.scrollTo(0,offset));
+        if(!page.equals("总览"))analysisComplete=true;
+        final int generation=renderGeneration;
+        if(scroll!=null&&!jumping&&offset>0)postOnAnimation(new Runnable(){public void run(){if(generation!=renderGeneration)return;if(analysisComplete)scroll.scrollTo(0,offset);else postOnAnimation(this);}});
     }
     void renderContent(){
-        removeAllViews();section=null;if(page.equals("总览")){TextView title=text("洞察",26);WorkbuddyUi.strong(title);title.setPadding(0,activity.dp(8),0,activity.dp(16));addView(title);}
+        anchors.clear();final int generation=++renderGeneration;analysisComplete=false;if(pendingAnalysis!=null)removeCallbacks(pendingAnalysis);removeAllViews();section=null;if(page.equals("总览")&&!activity.tide()&&!activity.lumi()){TextView title=text("洞察",26);WorkbuddyUi.strong(title);title.setPadding(0,activity.dp(8),0,activity.dp(16));addView(title);}
         if(!page.equals("总览")){Button back=compact("‹  洞察总览",()->back());back.setContentDescription(Language.ui("返回洞察总览"));addView(back);TextView title=text(page,26);title.setTypeface(null,Typeface.BOLD);title.setPadding(0,activity.dp(12),0,activity.dp(16));addView(title);}
         LinearLayout selectors=new LinearLayout(activity);
         for(String option:new String[]{"全部","年","月","自定义"}){Button choice=compact(option,()->{range=option;render();});choice.setBackground(Ui.stroke(option.equals(range)?Ui.BERRY:Ui.SURFACE,option.equals(range)?Ui.BERRY:Ui.BORDER,22,activity));choice.setTextColor(option.equals(range)?Ui.ON_ACCENT:Ui.MUTED);selectors.addView(choice,chip(40));}
@@ -62,16 +103,21 @@ final class WorkbuddyInsightsView extends LinearLayout {
             step.addView(activity.button("下一"+range,()->{if(range.equals("月")){month=month.plusMonths(1);year=month.getYear();}else{year++;month=month.withYear(year);}render();}),chip(44));addView(step);
         }
         if((page.equals("总览")||page.equals("时间与维度"))&&range.equals("自定义"))addView(activity.button(customStart+" 至 "+customEnd,()->custom()));
-        List<Domain.Event> filtered=new ArrayList<>();for(Domain.Event e:events)if((partner==null||partner.equals(e.partner))&&(place==null||place.equals(e.place))&&(source==null||source.equals(e.source)))filtered.add(e);
+        List<Domain.Event> filtered=new ArrayList<>();for(Domain.Event e:events)if((partner==null||partner.equals(e.partner))&&(place==null||place.equals(PlaceLabel.summary(e.place)))&&(source==null||source.equals(e.source)))filtered.add(e);
         if(page.equals("时间与维度")){dimensionChoices("伴侣");dimensionChoices("地点");dimensionChoices("来源");note("筛选即时应用于洞察模块。");return;}
-        if(page.equals("总览"))addView(compact("时间与维度  ›",()->openModule("时间与维度")));
-        Analytics.Summary summary=Analytics.analyze(filtered,start,end);totalSamples=summary.base.events;
+        if(page.equals("总览")&&!activity.tide())addView(compact("时间与维度  ›",()->openModule("时间与维度")));
+        Analytics.Summary summary=activity.tide()&&prepared!=null&&filtered.size()==events.size()&&start==null&&end==null?prepared:Analytics.analyze(filtered,start,end);totalSamples=summary.base.events;
         List<Domain.Event> scoped=new ArrayList<>();for(Domain.Event e:filtered){LocalDate date=LocalDate.parse(e.date);if((start==null||!date.isBefore(start))&&(end==null||!date.isAfter(end)))scoped.add(e);}
         if(page.equals("总览")){
-            dashboard(summary,scoped,start,end);
-            for(String module:new String[]{"全部年份","两年对比","月度趋势","同比 / 环比","月度最高 / 最低","年度热力图","时长分析","时间习惯","记录分类","高潮分析","身体感受","满意度","记录完整度"})
-                analysis(module,filtered,scoped,summary,start,end);
-        }else analysis(page,filtered,scoped,summary,start,end);
+            if(activity.tide()){
+                LinearLayout stats=new LinearLayout(activity);
+                stats.addView(metricCard(String.valueOf(summary.base.events),"总次数"),chip(86));
+                stats.addView(metricCard(String.valueOf(summary.base.days),"记录天数"),chip(86));addView(stats);
+            }else dashboard(summary,scoped,start,end);
+            String[] modules={"全部年份","两年对比","月度趋势","同比 / 环比","月度最高 / 最低","年度热力图","时长分析","时间习惯","记录分类","高潮分析","身体感受","满意度","记录完整度"};
+            pendingAnalysis=new Runnable(){int index;public void run(){if(generation!=renderGeneration||activity.locked||!"洞察".equals(activity.tab)||activity.workbuddyInsights!=null&&activity.workbuddyInsights!=WorkbuddyInsightsView.this)return;analysis(modules[index++],filtered,scoped,summary,start,end);if(index<modules.length)postOnAnimation(this);else {analysisComplete=true;pendingAnalysis=null;}}};
+            postOnAnimation(pendingAnalysis);
+        }else {analysis(page,filtered,scoped,summary,start,end);analysisComplete=true;}
     }
     void analysis(String module,List<Domain.Event> filtered,List<Domain.Event> scoped,Analytics.Summary summary,LocalDate start,LocalDate end){
         if(module.equals("全部年份")||module.equals("两年对比")){crossYears(filtered,module.equals("全部年份"));return;}
@@ -94,7 +140,7 @@ final class WorkbuddyInsightsView extends LinearLayout {
         chart("姿势",summary.positionCounts,known(scoped,e->!e.positions.isEmpty()),true,false);
         chart("保护措施",summary.protectionCounts,known(scoped,e->e.protection!=null),false,false);
         chart("射精情况",summary.outcomeCounts,known(scoped,e->!e.outcomes.isEmpty()),true,false);
-        chart("地点",summary.places,known(scoped,e->e.place!=null),false,false);
+        chart("地点",summary.places,known(scoped,e->PlaceLabel.summary(e.place)!=null),false,false);
         chart("爱浪声",summary.vocalCounts,known(scoped,e->e.vocalLevel!=null),false,false);
         return;}
         if(module.equals("高潮分析")){
@@ -129,7 +175,7 @@ final class WorkbuddyInsightsView extends LinearLayout {
     }
     void comparisonCard(String label,Analytics.Comparison c,LocalDate start,LocalDate end,LocalDate from,LocalDate to){heading(label+" · 当前 "+c.current+" 次");TextView change=activity.text(comparisonText(c),21,c.delta>=0?Ui.TEAL:Ui.BERRY);change.setTypeface(null,Typeface.BOLD);addView(change);note("当前 "+start+" 至 "+end);note("对照 "+from+" 至 "+to);}
     void dimensionChoices(String kind){
-        heading(kind);TreeSet<String> values=new TreeSet<>();for(Domain.Event e:events){String v=kind.equals("伴侣")?e.partner:kind.equals("地点")?e.place:e.source;if(v!=null&&!v.isEmpty())values.add(v);}
+        heading(kind);TreeSet<String> values=new TreeSet<>();for(Domain.Event e:events){String v=kind.equals("伴侣")?e.partner:kind.equals("地点")?PlaceLabel.summary(e.place):e.source;if(v!=null&&!v.isEmpty())values.add(v);}
         String selected=kind.equals("伴侣")?partner:kind.equals("地点")?place:source;
         HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);LinearLayout row=new LinearLayout(activity);
         List<String> options=new ArrayList<>();options.add(null);options.addAll(values);
@@ -137,20 +183,28 @@ final class WorkbuddyInsightsView extends LinearLayout {
         scroll.addView(row);addView(scroll);
     }
     void dashboard(Analytics.Summary summary,List<Domain.Event> scoped,LocalDate start,LocalDate end){
-        LinearLayout metrics=new LinearLayout(activity);metrics.addView(metricCard(String.valueOf(summary.base.events),"总次数"),chip(98));metrics.addView(metricCard(String.valueOf(summary.base.days),"记录天数"),chip(98));addView(metrics);
-        heading("次数趋势");if(scoped.isEmpty())note("当前范围暂无记录，记录后可查看实际趋势。");else{TreeMap<String,Integer> data=new TreeMap<>(summary.monthly);if(start!=null&&end!=null)for(YearMonth m=YearMonth.from(start);!m.isAfter(YearMonth.from(end));m=m.plusMonths(1))data.putIfAbsent(m.toString(),0);HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(new CountTrend(activity,data),new android.view.ViewGroup.LayoutParams(Math.max(activity.getResources().getDisplayMetrics().widthPixels-activity.dp(68),activity.dp(data.size()*48)),activity.dp(170)));addView(scroll);}
+        if(activity.lumi())addView(new Lumi(activity).analysis(summary));else{LinearLayout metrics=new LinearLayout(activity);metrics.addView(metricCard(String.valueOf(summary.base.events),"总次数"),chip(98));metrics.addView(metricCard(String.valueOf(summary.base.days),"记录天数"),chip(98));addView(metrics);}
+        heading("次数趋势");if(scoped.isEmpty())note("当前范围暂无记录，记录后可查看实际趋势。");else{TreeMap<String,Integer> data=new TreeMap<>(summary.monthly);if(start!=null&&end!=null)for(YearMonth m=YearMonth.from(start);!m.isAfter(YearMonth.from(end));m=m.plusMonths(1))data.putIfAbsent(m.toString(),0);HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(new CountTrend(activity,data),new android.view.ViewGroup.LayoutParams(Math.max(activity.getResources().getDisplayMetrics().widthPixels-activity.dp(68),activity.dp(data.size()*48)),activity.dp(170)));addView(scroll);if(activity.lumi())scroll.post(()->scroll.fullScroll(View.FOCUS_RIGHT));}
         note((start==null?"全部历史":start+" 至 "+end)+" · "+(partner==null?"全部伴侣":partner)+" / "+(place==null?"全部地点":place)+" / "+(source==null?"全部来源":source));
 
     }
     LinearLayout metricCard(String value,String label){LinearLayout box=Ui.card(activity);box.setPadding(activity.dp(12),activity.dp(12),activity.dp(12),activity.dp(12));box.setMinimumHeight(activity.dp(90));TextView number=activity.text(value,28,Ui.BERRY);number.setTypeface(null,Typeface.BOLD);number.setSingleLine(true);number.setAutoSizeTextTypeUniformWithConfiguration(12,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);box.addView(number,new LinearLayout.LayoutParams(-1,activity.dp(44)));TextView caption=activity.text(label,12,activity.muted);box.addView(caption,new LinearLayout.LayoutParams(-1,-2));box.setContentDescription(Language.ui(label+" "+value));return box;}
     void monthHeatmap(Map<String,Integer> counts,LocalDate start,LocalDate end){
         heading("月度概况");if(heatmapYear==null)heatmapYear=year;LinearLayout picker=new LinearLayout(activity);picker.addView(compact("‹",()->{heatmapYear--;render();}),chip(44));picker.addView(compact(heatmapYear+"年",()->yearPicker("热力图年份",heatmapYear,y->heatmapYear=y)),chip(44));picker.addView(compact("›",()->{heatmapYear++;render();}),chip(44));addView(picker);
-        int selected=heatmapYear;int maximum=1;for(int monthIndex=1;monthIndex<=12;monthIndex++){int n=0;String prefix=YearMonth.of(selected,monthIndex).toString();for(Map.Entry<String,Integer> e:counts.entrySet())if(e.getKey().startsWith(prefix)&&!LocalDate.parse(e.getKey()).isAfter(LocalDate.now()))n+=e.getValue();maximum=Math.max(maximum,n);}final int peak=maximum;for(int row=0;row<3;row++){LinearLayout tiles=new LinearLayout(activity);for(int col=0;col<4;col++){YearMonth m=YearMonth.of(selected,row*4+col+1);boolean future=m.isAfter(YearMonth.now());int count=0;for(Map.Entry<String,Integer> entry:counts.entrySet()){LocalDate d=LocalDate.parse(entry.getKey());if(YearMonth.from(d).equals(m)&&!d.isAfter(LocalDate.now()))count+=entry.getValue();}final int n=count;Button tile=compact(m.getMonthValue()+"月\n"+(future?"未来":n+"次"),()->{activity.month=m;activity.filter=null;activity.tab="日历";activity.show();});tile.setTag("month-overview-"+m);tile.setTextColor(future?Ui.MUTED:n==0?Ui.INK:0xff3b2d1d);tile.setBackground(Ui.stroke(future?Ui.BORDER:n==0?Ui.SURFACE:chartTone(Math.min(4,(int)Math.ceil(n*4.0/peak))),Ui.SURFACE,16,activity));tile.setContentDescription(Language.ui(selected+"年"+m.getMonthValue()+"月，"+(future?"未来，不统计":n+"次，查看月历")));tiles.addView(tile,chip(76));}addView(tiles);}note("点击月份查看该月日历；未来月份不统计。");
+        int selected=heatmapYear;int maximum=1;for(int monthIndex=1;monthIndex<=12;monthIndex++){int n=0;String prefix=YearMonth.of(selected,monthIndex).toString();for(Map.Entry<String,Integer> e:counts.entrySet())if(e.getKey().startsWith(prefix)&&!LocalDate.parse(e.getKey()).isAfter(LocalDate.now()))n+=e.getValue();maximum=Math.max(maximum,n);}final int peak=maximum;for(int row=0;row<3;row++){LinearLayout tiles=new LinearLayout(activity);for(int col=0;col<4;col++){YearMonth m=YearMonth.of(selected,row*4+col+1);boolean future=m.isAfter(YearMonth.now());int count=0;for(Map.Entry<String,Integer> entry:counts.entrySet()){LocalDate d=LocalDate.parse(entry.getKey());if(YearMonth.from(d).equals(m)&&!d.isAfter(LocalDate.now()))count+=entry.getValue();}final int n=count;Button tile=compact(m.getMonthValue()+"月\n"+(future?"未来":n+"次"),()->{activity.month=m;activity.filter=null;activity.tideReturn=activity.tide();jumpToMonths=activity.tide()&&range.equals("年");activity.tab="日历";activity.show();});tile.setTag("month-overview-"+m);tile.setTextColor(future?Ui.MUTED:n==0?Ui.INK:Ui.TIDE?(Ui.DARK||n*2<=peak?Ui.INK:Ui.ON_ACCENT):0xff3b2d1d);tile.setBackground(Ui.stroke(future?Ui.BORDER:n==0?Ui.SURFACE:chartTone(Math.min(4,(int)Math.ceil(n*4.0/peak))),Ui.SURFACE,16,activity));tile.setContentDescription(Language.ui(selected+"年"+m.getMonthValue()+"月，"+(future?"未来，不统计":n+"次，查看月历")));tiles.addView(tile,chip(76));}addView(tiles);}note("点击月份查看该月日历；未来月份不统计。");
     }
-    static int chartTone(int level){int[] colors={0xffF7D9A8,0xffF0B96E,0xffE08A3C,0xffC96A2E,0xffC96A2E};return colors[Math.max(0,Math.min(4,level))];}
+    static int chartTone(int level){if(Ui.TIDE){float t=Math.min(1,Math.max(0,level/4f));return (int)new android.animation.ArgbEvaluator().evaluate(t,Ui.PINK,Ui.BERRY);}return Studio.tint(Ui.PINK,Studio.accent(),Math.max(0,Math.min(4,level))/4f);}
     static class CountTrend extends ChartCanvas {
         final TreeMap<String,Integer> data;final Paint p=new Paint(3);CountTrend(Context c,TreeMap<String,Integer> values){super(c);data=values;setContentDescription("月度实际次数趋势 "+data);}
-        protected void onDraw(Canvas c){float d=getResources().getDisplayMetrics().density,w=getWidth(),bottom=getHeight()-28*d,top=18*d,unit=w/Math.max(1,data.size());int max=1;for(int n:data.values())max=Math.max(max,n);p.setColor(Ui.BORDER);p.setStrokeWidth(d);c.drawLine(0,bottom,w,bottom,p);Path path=new Path();int i=0;float lastX=0,lastY=bottom;p.setTextSize(10*d);p.setTextAlign(Paint.Align.CENTER);for(Map.Entry<String,Integer> e:data.entrySet()){float x=unit*(i+.5f),y=bottom-(bottom-top)*e.getValue()/max;if(i++==0)path.moveTo(x,y);else path.lineTo(x,y);p.setColor(Ui.MUTED);c.drawText(Language.ui(e.getKey().substring(2)),x,bottom+19*d,p);lastX=x;lastY=y;}p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*d);p.setColor(chartTone(3));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);c.drawCircle(lastX,lastY,4*d,p);}
+        protected void onDraw(Canvas c){float d=getResources().getDisplayMetrics().density,w=getWidth(),bottom=getHeight()-28*d,top=18*d,unit=w/Math.max(1,data.size());int max=1;for(int n:data.values())max=Math.max(max,n);p.setColor(Ui.BORDER);p.setStrokeWidth(d);c.drawLine(0,bottom,w,bottom,p);Path path=new Path();int i=0;float lastX=0,lastY=bottom;p.setTextSize(10*d);p.setTextAlign(Paint.Align.CENTER);for(Map.Entry<String,Integer> e:data.entrySet()){float x=unit*(i+.5f),y=bottom-(bottom-top)*e.getValue()/max;if(i++==0)path.moveTo(x,y);else path.lineTo(x,y);p.setColor(Ui.MUTED);c.drawText(Language.ui(e.getKey().substring(2)),x,bottom+19*d,p);lastX=x;lastY=y;}
+        if(!Ui.TIDE){
+         Path fill=new Path(path);fill.lineTo(lastX,bottom);fill.lineTo(unit*.5f,bottom);fill.close();
+         p.setShader(new LinearGradient(0,top,0,bottom,(chartTone(4)&0xffffff)|0x64000000,(chartTone(4)&0xffffff)|0x03000000,Shader.TileMode.CLAMP));c.drawPath(fill,p);p.setShader(null);
+         int ix=0;for(int n:data.values()){float x=unit*(ix+++.5f),y=bottom-(bottom-top)*n/max;
+          p.setColor(Ui.INK);p.setTextSize(11*d);c.drawText(""+n,x,y-7*d,p);p.setColor(chartTone(4));c.drawCircle(x,y,3.8f*d,p);
+         }
+        }
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*d);p.setColor(chartTone(3));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);c.drawCircle(lastX,lastY,4*d,p);}
     }
     static class RateRing extends ChartCanvas {
         final Double rate;final String label;final Paint p=new Paint(3);RateRing(Context c,Double value,String label){super(c);rate=value;this.label=label;setContentDescription(label+"，"+(value==null?"暂无样本":String.format(Locale.CHINA,"%.1f%%",value)));}
@@ -171,7 +225,7 @@ final class WorkbuddyInsightsView extends LinearLayout {
     }
     void crossYears(List<Domain.Event> filtered,boolean annual){
         heading(annual?"跨年记录 · 全部年份":"两年对比");
-        if(annual){TreeMap<String,Integer> data=new TreeMap<>();for(Domain.Event e:filtered){LocalDate d=LocalDate.parse(e.date);if(!d.isAfter(LocalDate.now()))inc(data,String.valueOf(d.getYear()));}if(data.isEmpty()){note("暂无记录");return;}int first=Integer.parseInt(data.firstKey()),last=Integer.parseInt(data.lastKey());for(int y=first;y<=last;y++)data.putIfAbsent(String.valueOf(y),0);note("每柱为该年全部已记录次数；本年截至 "+LocalDate.now()+"；0 表示筛选后未记录。");Bars bars=new Bars(activity,data,false,false);HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(bars,new android.view.ViewGroup.LayoutParams(Math.max(activity.getResources().getDisplayMetrics().widthPixels-activity.dp(68),activity.dp(data.size()*40)),activity.dp(184)));addView(scroll);final List<String> keys=new ArrayList<>(data.keySet());final TapGesture tap=new TapGesture(android.view.ViewConfiguration.get(activity).getScaledTouchSlop());bars.setOnTouchListener((v,event)->{int action=event.getActionMasked();if(event.getPointerCount()>1){tap.cancel();return true;}if(action==android.view.MotionEvent.ACTION_DOWN)tap.start(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_MOVE)tap.move(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_CANCEL)tap.cancel();else if(action==android.view.MotionEvent.ACTION_UP){if(!tap.finish(event.getX(),event.getY())||event.getX()<0||event.getX()>=v.getWidth()||event.getY()<0||event.getY()>=v.getHeight())return true;v.performClick();int index=Math.min(keys.size()-1,Math.max(0,(int)(event.getX()/v.getWidth()*keys.size())));openYear(Integer.parseInt(keys.get(index)));return true;}return true;});addView(compact("选择年度查看月度明细",()->yearPicker("年度月度明细",year,y->{year=y;month=month.withYear(y);range="年";page="总览";jumpToMonths=true;})));note("也可点选年度柱查看月度明细。");return;}
+        if(annual){TreeMap<String,Integer> data=new TreeMap<>();for(Domain.Event e:filtered){LocalDate d=LocalDate.parse(e.date);if(!d.isAfter(LocalDate.now()))inc(data,String.valueOf(d.getYear()));}if(data.isEmpty()){note("暂无记录");return;}int first=Integer.parseInt(data.firstKey()),last=Integer.parseInt(data.lastKey());for(int y=first;y<=last;y++)data.putIfAbsent(String.valueOf(y),0);if(!activity.tide())note("每柱为该年全部已记录次数；本年截至 "+LocalDate.now()+"；0 表示筛选后未记录。");Bars bars=new Bars(activity,data,false,false);HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(bars,new android.view.ViewGroup.LayoutParams(Math.max(activity.getResources().getDisplayMetrics().widthPixels-activity.dp(68),activity.dp(data.size()*40)),activity.dp(184)));addView(scroll);final List<String> keys=new ArrayList<>(data.keySet());final TapGesture tap=new TapGesture(android.view.ViewConfiguration.get(activity).getScaledTouchSlop());bars.setOnTouchListener((v,event)->{int action=event.getActionMasked();if(event.getPointerCount()>1){tap.cancel();return true;}if(action==android.view.MotionEvent.ACTION_DOWN)tap.start(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_MOVE)tap.move(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_CANCEL)tap.cancel();else if(action==android.view.MotionEvent.ACTION_UP){if(!tap.finish(event.getX(),event.getY())||event.getX()<0||event.getX()>=v.getWidth()||event.getY()<0||event.getY()>=v.getHeight())return true;v.performClick();int index=Math.min(keys.size()-1,Math.max(0,(int)(event.getX()/v.getWidth()*keys.size())));openYear(Integer.parseInt(keys.get(index)));return true;}return true;});addView(compact("选择年度查看月度明细",()->yearPicker("年度月度明细",year,y->{year=y;month=month.withYear(y);range="年";page="总览";jumpToMonths=true;})));if(!activity.tide())note("也可点选年度柱查看月度明细。");return;}
         LinearLayout choose=new LinearLayout(activity);choose.addView(compact(firstYear+"年",()->yearPicker("第一年",firstYear,y->firstYear=y)),chip(48));choose.addView(compact(secondYear+"年",()->yearPicker("第二年",secondYear,y->secondYear=y)),chip(48));addView(choose);addView(compact(alignedYears?"同日截止 · 切换全年已记录":"全年已记录 · 切换同日截止",()->{alignedYears=!alignedYears;render();}));
         Analytics.YearComparison result=Analytics.compareYears(filtered,firstYear,secondYear,alignedYears,LocalDate.now());note("当前 "+firstYear+"年 "+result.firstTotal+"次 / 对照 "+secondYear+"年 "+result.secondTotal+"次");note(result.aligned?"同日截止：分别至 "+result.firstEnd+" / "+result.secondEnd+"；截止后的月份不参与。":"全年已记录总数；当前年尚未完整，不代表完整年度活动。");LinkedHashMap<String,double[]> values=new LinkedHashMap<>();for(int i=0;i<12;i++)values.put((i+1)+"月",new double[]{result.aligned&&i>=result.firstEnd.getMonthValue()?Double.NaN:result.firstMonths[i],result.aligned&&i>=result.secondEnd.getMonthValue()?Double.NaN:result.secondMonths[i]});HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(new MonthlyChart(activity,values),new android.view.ViewGroup.LayoutParams(activity.dp(12*58),activity.dp(200)));addView(scroll);
     }
@@ -183,7 +237,7 @@ final class WorkbuddyInsightsView extends LinearLayout {
     String mean(Double n){return n==null?"暂无样本":String.format(Locale.CHINA,"%.2f",n);}
     Map<String,Integer> map(String[] labels,int[] values){Map<String,Integer> m=new LinkedHashMap<>();for(int i=0;i<labels.length;i++)m.put(labels[i],values[i]);return m;}
     void chart(String title,Map<String,Integer> data,int samples,boolean multi,boolean line){
-        heading(title);note("已知样本 "+samples+" / "+(title.startsWith("记录日间隔")?samples:totalSamples)+"；未知 "+(title.startsWith("记录日间隔")?0:Math.max(0,totalSamples-samples))+(multi?"；可多选，标签计数可重复":"")+"；0 表示未记录");
+        heading(title);note("已知样本 "+samples+" / "+(title.startsWith("记录日间隔")?samples:totalSamples)+"；未知 "+(title.startsWith("记录日间隔")?0:Math.max(0,totalSamples-samples))+(multi?"；可多选，标签计数可重复":"")+"");
         if(data.isEmpty()||samples==0){note("暂无已知样本");return;}
         // Keep every category readable, including long addresses and dense hours.
         if(title.equals("小时分布")){HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(new Bars(activity,data,false,line),new android.view.ViewGroup.LayoutParams(activity.dp(data.size()*38),activity.dp(184)));addView(scroll);}
@@ -192,27 +246,28 @@ final class WorkbuddyInsightsView extends LinearLayout {
     }
     void monthlyChart(List<Domain.Event> scoped,List<Domain.Event> filtered,Set<String> months,LocalDate selectedStart,LocalDate selectedEnd){
         heading("月度趋势 · "+monthlyMetric);
-        if(range.equals("年"))addView(compact("选择月份查看具体记录",()->{String[] labels=new String[12];for(int i=0;i<12;i++){YearMonth m=YearMonth.of(year,i+1);labels[i]=(i+1)+"月 · "+Analytics.analyze(filtered,m.atDay(1),m.atEndOfMonth()).base.events+" 次";}android.app.AlertDialog d=new android.app.AlertDialog.Builder(activity).setTitle(year+"年 · 月度记录").setItems(labels,(dialog,index)->{activity.month=YearMonth.of(year,index+1);activity.filter=null;activity.tab="日历";activity.show();}).create();activity.dialogs.add(d);d.show();}));
+        if(range.equals("年"))addView(compact("选择月份查看具体记录",()->{String[] labels=new String[12];int[] totals=new int[12];for(Domain.Event e:filtered){LocalDate d=LocalDate.parse(e.date);if(d.getYear()==year)totals[d.getMonthValue()-1]++;}for(int i=0;i<12;i++){labels[i]=(i+1)+"月 · "+totals[i]+" 次";}android.app.AlertDialog d=new android.app.AlertDialog.Builder(activity).setTitle(year+"年 · 月度记录").setItems(labels,(dialog,index)->{activity.month=YearMonth.of(year,index+1);activity.filter=null;activity.tideReturn=activity.tide();jumpToMonths=activity.tide()&&range.equals("年");activity.tab="日历";activity.show();}).create();activity.dialogs.add(d);d.show();}));
         for(String[] group:new String[][]{{"次数","天数","总时长"},{"平均","中位"}}){
             LinearLayout options=new LinearLayout(activity);
             for(String name:group){boolean selected=name.equals(monthlyMetric);Button button=compact((selected?"✓ ":"")+name,()->{monthlyMetric=name;render();});button.setSelected(selected);button.setContentDescription(Language.ui(name+(selected?"，已选择":"")));options.addView(button,chip(48));}
             if(group.length==2)options.addView(new View(activity),chip(48));
             addView(options);
         }
+        Map<String,List<Domain.Event>> currentMonths=Analytics.monthIndex(scoped),previousMonths=Analytics.monthIndex(filtered);
         LinkedHashMap<String,double[]> values=new LinkedHashMap<>();int samples=0;
         for(String key:months){
             YearMonth m=YearMonth.parse(key);LocalDate from=m.atDay(1),to=m.atEndOfMonth();
             if(selectedStart!=null&&selectedStart.isAfter(from))from=selectedStart;
             if(selectedEnd!=null&&selectedEnd.isBefore(to))to=selectedEnd;
-            Analytics.Summary current=Analytics.analyze(scoped,from,to);
-            Analytics.Summary previous=Analytics.analyze(filtered,from.minusYears(1),to.minusYears(1));
+            Analytics.Summary current=Analytics.analyze(currentMonths.getOrDefault(key,Collections.emptyList()),from,to);
+            Analytics.Summary previous=Analytics.analyze(previousMonths.getOrDefault(m.minusYears(1).toString(),Collections.emptyList()),from.minusYears(1),to.minusYears(1));
             samples+=monthlyMetric.equals("次数")||monthlyMetric.equals("天数")?current.base.events:current.base.knownDurations;
             values.put(key,new double[]{metric(current,monthlyMetric),metric(previous,monthlyMetric)});
         }
         note("当前 当前选定日期 / 对照 去年相同日期；部分月份按同日起止对齐；"+(monthlyMetric.equals("次数")||monthlyMetric.equals("天数")?"按事件统计":"单位分钟，未知时长排除")+"；当前有效样本 "+samples+" / "+totalSamples);
         if(values.isEmpty()){note("暂无记录");return;}HorizontalScrollView scroll=new HorizontalScrollView(activity);scroll.setHorizontalScrollBarEnabled(false);MonthlyTrend chart=new MonthlyTrend(activity,values);chart.setContentDescription(Language.ui("当前与去年同日期范围月度趋势 "+monthlyMetric+"，点选月份查看日历"));scroll.addView(chart,new android.view.ViewGroup.LayoutParams(Math.max(activity.getResources().getDisplayMetrics().widthPixels-activity.dp(40),activity.dp(values.size()*58)),activity.dp(200)));addView(scroll);
         final List<String> monthKeys=new ArrayList<>(values.keySet());final TapGesture monthTap=new TapGesture(android.view.ViewConfiguration.get(activity).getScaledTouchSlop());
-        chart.setOnTouchListener((v,event)->{int action=event.getActionMasked();if(event.getPointerCount()>1){monthTap.cancel();return true;}if(action==android.view.MotionEvent.ACTION_DOWN)monthTap.start(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_MOVE)monthTap.move(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_CANCEL)monthTap.cancel();else if(action==android.view.MotionEvent.ACTION_UP){if(!monthTap.finish(event.getX(),event.getY())||event.getX()<0||event.getX()>=v.getWidth()||event.getY()<0||event.getY()>=v.getHeight())return true;v.performClick();int index=Math.min(monthKeys.size()-1,(int)(event.getX()/v.getWidth()*monthKeys.size()));activity.month=YearMonth.parse(monthKeys.get(index));activity.filter=null;activity.tab="日历";activity.show();}return true;});
+        chart.setOnTouchListener((v,event)->{int action=event.getActionMasked();if(event.getPointerCount()>1){monthTap.cancel();return true;}if(action==android.view.MotionEvent.ACTION_DOWN)monthTap.start(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_MOVE)monthTap.move(event.getX(),event.getY());else if(action==android.view.MotionEvent.ACTION_CANCEL)monthTap.cancel();else if(action==android.view.MotionEvent.ACTION_UP){if(!monthTap.finish(event.getX(),event.getY())||event.getX()<0||event.getX()>=v.getWidth()||event.getY()<0||event.getY()>=v.getHeight())return true;v.performClick();int index=Math.min(monthKeys.size()-1,(int)(event.getX()/v.getWidth()*monthKeys.size()));activity.month=YearMonth.parse(monthKeys.get(index));activity.filter=null;activity.tideReturn=activity.tide();jumpToMonths=activity.tide()&&range.equals("年");activity.tab="日历";activity.show();}return true;});
         note("点选月份查看每日记录。");
     }
     double metric(Analytics.Summary s,String key){if(key.equals("次数"))return s.base.events;if(key.equals("天数"))return s.base.days;if(key.equals("平均"))return s.base.meanDuration==null?Double.NaN:s.base.meanDuration/60000;if(key.equals("中位"))return s.base.medianDuration==null?Double.NaN:s.base.medianDuration/60000;if(s.base.knownDurations==0)return Double.NaN;return s.base.meanDuration*s.base.knownDurations/60000;}
@@ -254,7 +309,7 @@ final class WorkbuddyInsightsView extends LinearLayout {
     }
     String comparisonText(Analytics.Comparison c){return c.percent==null?"新增 "+c.current+" 次（对照为 0）":(c.delta>=0?"+":"")+c.delta+" 次 / "+String.format(Locale.CHINA,"%+.1f%%",c.percent);}
     void custom(){LinearLayout box=activity.column();EditText s=activity.field(box,"起始日期 YYYY-MM-DD",customStart.toString(),1),e=activity.field(box,"结束日期 YYYY-MM-DD",customEnd.toString(),1);android.app.AlertDialog d=new android.app.AlertDialog.Builder(activity).setTitle("自定义范围").setView(box).setNegativeButton("取消",null).setPositiveButton("应用",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(w->activity.attempt(()->{LocalDate start=LocalDate.parse(Domain.validateDate(s.getText().toString().trim())),end=LocalDate.parse(Domain.validateDate(e.getText().toString().trim()));if(end.isBefore(start))throw new IllegalArgumentException("结束日期不能早于起始日期");customStart=start;customEnd=end;d.dismiss();render();})));activity.dialogs.add(d);d.show();}
-    void filter(String kind){TreeSet<String> values=new TreeSet<>();for(Domain.Event e:events){String v=kind.equals("伴侣")?e.partner:kind.equals("地点")?e.place:e.source;if(v!=null&&!v.isEmpty())values.add(v);}List<String> options=new ArrayList<>();options.add("全部");options.addAll(values);android.app.AlertDialog d=new android.app.AlertDialog.Builder(activity).setTitle(kind).setItems(options.toArray(new String[0]),(dialog,i)->{String value=i==0?null:options.get(i);if(kind.equals("伴侣"))partner=value;else if(kind.equals("地点"))place=value;else source=value;render();}).create();activity.dialogs.add(d);d.show();}
+    void filter(String kind){TreeSet<String> values=new TreeSet<>();for(Domain.Event e:events){String v=kind.equals("伴侣")?e.partner:kind.equals("地点")?PlaceLabel.summary(e.place):e.source;if(v!=null&&!v.isEmpty())values.add(v);}List<String> options=new ArrayList<>();options.add("全部");options.addAll(values);android.app.AlertDialog d=new android.app.AlertDialog.Builder(activity).setTitle(kind).setItems(options.toArray(new String[0]),(dialog,i)->{String value=i==0?null:options.get(i);if(kind.equals("伴侣"))partner=value;else if(kind.equals("地点"))place=value;else source=value;render();}).create();activity.dialogs.add(d);d.show();}
     /** HorizontalScrollView supplies UNSPECIFIED width; a plain View measures to zero. */
     static abstract class ChartCanvas extends View {
         ChartCanvas(Context context){super(context);}

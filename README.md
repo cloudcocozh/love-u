@@ -4,7 +4,7 @@
 
 **简体中文 · [English](README.en.md)**
 
-当前源码版本：**1.9.0** · Android **8.0+** · Java · 可自托管情侣中转服务
+当前源码版本：**2.1.0** · Android **8.0+** · Java · 可自托管情侣中转服务
 
 ## 功能
 
@@ -17,7 +17,7 @@
 | 爱人 | 邀请配对、安全码核对、加密消息、离线队列、预约与双方确认、偏好默契互动 |
 | 共同记录 | 分享单条或批量历史、经期分享、点赞、吐槽和针对记录的留言；后台消息通知可关闭 |
 | 隐私 | 本地加密存储、PIN、指纹解锁、防截图、口令加密备份与 CSV 导入 |
-| 外观 | 保留经典界面，增加 WorkBuddy 界面；三套配色、白天/黑夜模式 |
+| 外观 | 绮光、潮汐、经典和 WorkBuddy 四套界面，支持白天、黑夜和跟随系统 |
 | 语言 | 简体中文、繁体中文、英语、日语、韩语、西班牙语、法语、德语、葡萄牙语，以及跟随系统 |
 
 语言在「我的 → 语言 / Language」切换。私人备注、消息、地址与自定义内容保留原文，不发送到翻译服务。部分长帮助文案使用机器辅助翻译，仍需要母语审校。
@@ -67,7 +67,7 @@ loveu.relayUrl=https://relay.example.com/love-u
 ### 测试与发布包
 
 ```powershell
-# 15 项 Java 核心测试，然后构建调试/发布包并运行发布 Lint。
+# 19 项 Java 核心测试，然后构建调试/发布包并运行发布 Lint。
 .\build.ps1
 # 中转服务的隔离本地测试；Python 3.11+，仅标准库。
 python -m unittest discover -s server -v
@@ -97,7 +97,7 @@ python -m unittest discover -s server -v
 ```text
 app/src/main/       Android 应用、界面、业务逻辑与离线语言包
 app/libs/           固定版本 WebRTC 库
-tests/              15 项核心 Java 测试及 CSV 检查辅助程序
+tests/              19 项核心 Java 测试及 CSV 检查辅助程序
 server/             Python 中转服务、Docker 配置与协议测试
 docs/               构建核验与第三方资源说明
 build.ps1           Windows 核心测试及构建入口

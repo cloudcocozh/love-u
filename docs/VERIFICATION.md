@@ -1,5 +1,16 @@
 # Source export verification / 源码导出核验
 
+## 2.1.0 (29)
+
+2026-12-15 · Android 8.0+
+
+- 公开源码在本机缓存环境完成调试版与未签名发布版构建。19 组 Java 测试通过，发布版静态检查有 0 个错误、74 条警告。
+- 本机签名发行包另在 Android 15 模拟器检查了 19 个界面状态和五个导航入口。700 条合成记录在检查前后一致。未在真实手机或两部跨网设备上验证此版本。
+- The portable source built successfully with cached dependencies. All 19 Java suites passed. Release lint reported 0 errors and 74 warnings.
+- The separately signed distribution was checked on an Android 15 emulator across 19 screen states and five destinations. All 700 synthetic records were unchanged. Physical phones and cross-network pairing remain unverified for this version.
+
+## 1.9.0 (21)
+
 Date / 日期：2026-10-13 · Version / 版本：1.9.0 (21)
 
 | Check / 检查 | Result / 结果 |

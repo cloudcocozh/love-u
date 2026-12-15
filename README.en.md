@@ -4,7 +4,7 @@
 
 **[简体中文](README.md) · English**
 
-Source version **1.9.0** · Android **8.0+** · Java · Self-hostable couple relay
+Source version **2.1.0** · Android **8.0+** · Java · Self-hostable couple relay
 
 ## Features
 
@@ -17,7 +17,7 @@ Source version **1.9.0** · Android **8.0+** · Java · Self-hostable couple rel
 | Partner | Invitation pairing, safety-code verification, encrypted messages, offline queue, plans with mutual confirmation and preference matching |
 | Shared entries | Share individual or bulk history and periods, reactions and per-entry comments; optional background notifications |
 | Privacy | Encrypted local storage, PIN and biometric unlock, screenshot protection, passphrase-encrypted backups and CSV import |
-| Appearance | Classic interface plus the optional WorkBuddy interface; three palettes and light/dark modes |
+| Appearance | Lumi, Tide, Classic and WorkBuddy layouts with light, dark and system modes |
 | Languages | Simplified/Traditional Chinese, English, Japanese, Korean, Spanish, French, German, Portuguese and system preference |
 
 Choose a language under **Me → Language**. Personal notes, messages, addresses and custom content stay in their original language and are not sent to translation services. Some longer help text is machine-assisted and still needs native-language review.
@@ -67,7 +67,7 @@ See the **[English relay guide](server/README.md)** or **[中文部署说明](se
 ### Tests and release build
 
 ```powershell
-# Run 15 Java core suites, build debug/release APKs and run release Lint.
+# Run 19 Java core suites, build debug/release APKs and run release Lint.
 .\build.ps1
 # Isolated local relay tests: Python 3.11+, standard library only.
 python -m unittest discover -s server -v
@@ -97,7 +97,7 @@ The export excludes historical Git commits, private records, backups, keys, pers
 ```text
 app/src/main/       Android app, UI, domain logic and offline translations
 app/libs/           Pinned WebRTC library
-tests/              15 core Java suites and a CSV inspection helper
+tests/              19 core Java suites and a CSV inspection helper
 server/             Python relay, Docker configuration and protocol tests
 docs/               Build verification and third-party notices
 build.ps1           Windows test and build entry point

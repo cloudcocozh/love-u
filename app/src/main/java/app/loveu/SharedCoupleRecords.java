@@ -10,6 +10,19 @@ public final class SharedCoupleRecords {
   if(location&&"sex".equals(type))for(String key:new String[]{"place","latitude","longitude","locationAccuracy","locationCapturedAt"})if(raw.has(key)){validateField(key,raw.get(key));out.put(key,raw.get(key));}
   if("sex".equals(type)&&!location)for(String key:new String[]{"place","latitude","longitude","locationAccuracy","locationCapturedAt"})out.put(key,JSONObject.NULL);if(out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>12000)throw new JSONException("Shared card too large");return out;
  }
+ static JSONObject project(JSONObject raw,String type,int scope,boolean time,boolean tags)throws Exception{
+  if(!"sex".equals(type))return snapshot(raw,type,false);
+  JSONObject data=snapshot(raw,type,scope==3);
+  String name=raw.isNull("place")?null:PlaceLabel.summary(raw.getString("place"));
+  if(scope==1&&name!=null){
+   int i=name.indexOf('●');name=i>0?name.substring(0,i):name;
+   if(!name.matches("[\\p{IsHan}]{1,14}(?:市|州|盟|地区)"))name=null;
+  }
+  data.put("place",scope>0&&name!=null?name:JSONObject.NULL);
+  if(!time){data.put("time",JSONObject.NULL);data.put("locationCapturedAt",JSONObject.NULL);}
+  if(!tags)for(String k:new String[]{"method","protection","rating","outcomes","positions","vocalLevel","selfOrgasm","partnerOrgasm","selfOrgasmCount","partnerOrgasmCount"})data.remove(k);
+  return data;
+ }
  private static void validateField(String key,Object value)throws Exception{
   if(value==JSONObject.NULL)return;
   if(Arrays.asList("outcomes","positions").contains(key)){if(!(value instanceof JSONArray)||((JSONArray)value).length()>20)throw new JSONException("Invalid tags");JSONArray list=(JSONArray)value;for(int i=0;i<list.length();i++)if(!(list.get(i) instanceof String)||list.getString(i).length()>80)throw new JSONException("Invalid tag");return;}
@@ -39,9 +52,3 @@ public final class SharedCoupleRecords {
   }throw new JSONException("Unknown action");
  }
 }
-
-
-
-
-
-

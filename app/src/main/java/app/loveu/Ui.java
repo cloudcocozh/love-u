@@ -10,6 +10,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 final class Ui {
+ static boolean TIDE;
  static int BERRY,INK,MUTED,BG,PINK,TEAL,BORDER,SURFACE,ON_ACCENT,HERO_START,HERO_END;
  static boolean DARK,WORKBUDDY;
  static { install(ThemePalette.resolve("rose",false)); }
@@ -34,7 +35,7 @@ final class Ui {
   public void setAlpha(int alpha){} public void setColorFilter(android.graphics.ColorFilter filter){} public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
  }
 
- static LinearLayout card(Context c){if(WORKBUDDY)return WorkbuddyUi.card(c);LinearLayout box=new LinearLayout(c);box.setOrientation(LinearLayout.VERTICAL);int p=dp(c,16);box.setPadding(p,p,p,p);box.setBackground(stroke(SURFACE,SURFACE,18,c));box.setElevation(dp(c,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(c,12));box.setLayoutParams(lp);return box;}
+ static LinearLayout card(Context c){if(WORKBUDDY)return WorkbuddyUi.card(c);LinearLayout box=new LinearLayout(c);box.setOrientation(LinearLayout.VERTICAL);int p=dp(c,16);box.setPadding(p,p,p,p);Studio.panel(box,18);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(c,12));box.setLayoutParams(lp);return box;}
  static final class NavIcon extends View {
   final String kind;final boolean selected;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
   NavIcon(Context c,String kind,boolean selected){super(c);this.kind=kind;this.selected=selected;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}

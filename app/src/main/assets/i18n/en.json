@@ -1372,5 +1372,16 @@
   "查看进行中的经期": "View ongoing period",
   "私人日记": "Private journal",
   "{0} 分钟": "{0} min",
-  "{0}分钟": "{0} min"
+  "{0}分钟": "{0} min",
+  "生物识别": "Biometrics",
+  "生物识别解锁": "Biometric unlock",
+  "开启生物识别解锁": "Enable biometric unlock",
+  "关闭生物识别解锁": "Disable biometric unlock",
+  "验证手机中的指纹或人脸": "Verify your fingerprint or face",
+  "请先在手机设置中录入可用的指纹或人脸": "First enroll a supported fingerprint or face in phone settings",
+  "生物识别暂不可用，请使用 PIN；可在解锁后重新开启": "Biometrics unavailable. Use PIN and enable biometrics again after unlocking.",
+  "生物识别未完成，请使用 PIN": "Biometric verification incomplete. Use PIN.",
+  "生物识别未开启，请使用 PIN": "Biometrics are off. Use PIN.",
+  "请先设置 PIN，作为生物识别不可用时的备用解锁方式": "Set a PIN first for use when biometrics are unavailable",
+  "需验证 PIN；指纹或人脸由手机系统验证，应用不保存生物识别资料。": "Confirm your PIN. Your phone verifies fingerprints or faces; the app does not store biometric data."
 }

@@ -22,14 +22,14 @@ final class WorkbuddyRecordSheet {
     }
     LinearLayout card(LinearLayout parent) {
         LinearLayout box=activity.column();box.setPadding(0,activity.dp(8),0,activity.dp(8));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=activity.dp(16);parent.addView(box,p);return box;
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=activity.dp(activity.tide()?6:16);parent.addView(box,p);return box;
     }
-    LinearLayout.LayoutParams chipParams(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,activity.dp(44),1);p.setMargins(activity.dp(3),activity.dp(4),activity.dp(3),activity.dp(4));return p;}
+    LinearLayout.LayoutParams chipParams(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,activity.dp(activity.tide()?48:44),1);p.setMargins(activity.dp(3),activity.dp(4),activity.dp(3),activity.dp(4));return p;}
     void heading(String title) { fields.addView(activity.text(title,15,activity.ink)); }
     void choice(LinearLayout box,String title,String[] options,String selected,Choice callback) {
         box.addView(activity.text(title,15,activity.ink));
         final String[] current={selected==null?"未记录":selected};
-        int longest=0;for(String option:options)longest=Math.max(longest,Language.ui(option).length());int columns=longest>4?2:3;final List<Button> buttons=new ArrayList<>();LinearLayout row=null;
+        int longest=0;for(String option:options)longest=Math.max(longest,Language.ui(option).length());int columns=longest>4?2:3;if(activity.tide()&&options.length==9&&!Language.latin())columns=3;final List<Button> buttons=new ArrayList<>();LinearLayout row=null;
         for(int i=0;i<options.length;i++) {
             if(i%columns==0){row=new LinearLayout(activity);box.addView(row);}
             String option=options[i];Button button=activity.button(option,()->{});
@@ -38,7 +38,7 @@ final class WorkbuddyRecordSheet {
             styleChoice(button,option.equals(current[0]));
         }
     }
-    void styleChoice(Button button,boolean selected){button.setBackground(Ui.stroke(selected?Ui.PINK:Ui.SURFACE,selected?Ui.PINK:Ui.BORDER,16,activity));button.setTextColor(selected?activity.berry:activity.muted);button.setSelected(selected);button.setContentDescription(Language.ui(Language.source(button)+(selected?" 已选择":" 未选择")));}
+    void styleChoice(Button button,boolean selected){button.setBackground(Ui.stroke(selected?Ui.PINK:Ui.SURFACE,selected?Ui.PINK:Ui.BORDER,16,activity));button.setTextColor(selected?activity.berry:activity.muted);if(activity.tide()){button.setBackground(activity.shape(selected?Ui.BERRY:Ui.SURFACE,14));button.setTextColor(selected?Ui.ON_ACCENT:activity.ink);}if(activity.lumi()){button.setBackground(Studio.control(activity,selected,15));button.setTextColor(selected?Ui.ON_ACCENT:Ui.INK);}button.setSelected(selected);button.setContentDescription(Language.ui(Language.source(button)+(selected?" 已选择":" 未选择")));}
     void multi(String title,String[] values,List<String> selected,boolean outcomes) {
         LinearLayout section=card(fields);section.addView(activity.text(title,15,activity.ink));
         LinearLayout row=null;
@@ -89,7 +89,7 @@ final class WorkbuddyRecordSheet {
     void rating(LinearLayout box,String title,Integer initial,Choice callback){
         box.addView(activity.text(title,14,activity.ink));LinearLayout row=new LinearLayout(activity);box.addView(row);
         final Integer[] current={initial};final List<Button> dots=new ArrayList<>();
-        for(int i=1;i<=5;i++){final int value=i;Button dot=activity.button("●",()->{});dot.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);dot.setTextSize(22);dot.setPadding(0,0,0,0);dots.add(dot);row.addView(dot,new LinearLayout.LayoutParams(0,activity.dp(44),1));dot.setBackgroundColor(android.graphics.Color.TRANSPARENT);dot.setOnClickListener(v->{current[0]=value;callback.set(String.valueOf(value));for(int j=0;j<dots.size();j++){Button d=dots.get(j);d.setText(j<value?"●":"○");d.setTextColor(j<value?activity.berry:activity.muted);d.setContentDescription(Language.ui(title+" "+(j+1)+" 分"+(j+1==value?" 已选择":"")));}});dot.setText(initial!=null&&i<=initial?"●":"○");dot.setTextColor(initial!=null&&i<=initial?activity.berry:activity.muted);dot.setContentDescription(Language.ui(title+" "+i+" 分"+(Objects.equals(initial,i)?" 已选择":"")));}
+        for(int i=1;i<=5;i++){final int value=i;Button dot=activity.button("●",()->{});dot.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);dot.setTextSize(22);dot.setPadding(0,0,0,0);dots.add(dot);row.addView(dot,new LinearLayout.LayoutParams(0,activity.dp(activity.tide()?48:44),1));dot.setBackgroundColor(android.graphics.Color.TRANSPARENT);dot.setOnClickListener(v->{current[0]=value;callback.set(String.valueOf(value));for(int j=0;j<dots.size();j++){Button d=dots.get(j);d.setText(j<value?"●":"○");d.setTextColor(j<value?activity.berry:activity.muted);d.setContentDescription(Language.ui(title+" "+(j+1)+" 分"+(j+1==value?" 已选择":"")));}});dot.setText(initial!=null&&i<=initial?"●":"○");dot.setTextColor(initial!=null&&i<=initial?activity.berry:activity.muted);dot.setContentDescription(Language.ui(title+" "+i+" 分"+(Objects.equals(initial,i)?" 已选择":"")));}
         Button unknown=activity.button("未记录",()->{current[0]=null;callback.set(null);for(int j=0;j<dots.size();j++){dots.get(j).setText("○");dots.get(j).setTextColor(activity.muted);dots.get(j).setContentDescription(Language.ui(title+" "+(j+1)+" 分"));}});box.addView(unknown);
     }
     String str(Integer n){return n==null?null:n.toString();}
@@ -115,13 +115,21 @@ final class WorkbuddyRecordSheet {
         String[] protectionOptions={"安全套","长效避孕药","紧急避孕药","体外射精","安全期","节育环","结扎","无措施","未记录"};
         if(draft.protection!=null&&!Arrays.asList(protectionOptions).contains(draft.protection))protection.addView(activity.text("原记录："+draft.protection+"（选择后更新）",13,activity.muted));
         choice(protection,"保护措施",protectionOptions,draft.protection,s->draft.protection=s);
+        if(activity.tide()){
+            orgasm("对方是否高潮",false);
+            choice(card(fields),"爱浪声",new String[]{"安静","轻声","一般","较大","未记录"},draft.vocalLevel,s->draft.vocalLevel=s);
+        }
+        int firstDetail=fields.getChildCount();
         multi("射精情况（可多选）",new String[]{"内射","体外","口爆","颜射","乳射","套内","没射精","其他"},draft.outcomes,true);
-        heading("双方高潮");orgasm("自己",true);orgasm("对方",false);
+        if(!activity.tide())heading("双方高潮");orgasm("自己",true);if(!activity.tide())orgasm("对方",false);
         LinearLayout advanced=card(fields);advanced.setVisibility(android.view.View.GONE);
         Button expand=activity.button("更多细节 · 展开",()->{});
+        if(activity.tide()){
+            int pos=0;while(fields.getChildAt(firstDetail)!=advanced){android.view.View child=fields.getChildAt(firstDetail);fields.removeView(child);advanced.addView(child,pos++);}
+        }
         fields.addView(expand,fields.indexOfChild(advanced));
         expand.setOnClickListener(v->{boolean open=advanced.getVisibility()==android.view.View.GONE;advanced.setVisibility(open?android.view.View.VISIBLE:android.view.View.GONE);expand.setText(open?"更多细节 · 收起":"更多细节 · 展开");});
-        choice(advanced,"爱浪声",new String[]{"安静","轻声","一般","较大","未记录"},draft.vocalLevel,s->draft.vocalLevel=s);
+        if(!activity.tide())choice(advanced,"爱浪声",new String[]{"安静","轻声","一般","较大","未记录"},draft.vocalLevel,s->draft.vocalLevel=s);
         advanced.addView(activity.text("姿势（可多选）",15,activity.ink));
         LinearLayout row=null;
         for(int i=0;i<WorkbuddyPoseIconView.CATEGORIES.length;i++){
@@ -136,13 +144,20 @@ final class WorkbuddyRecordSheet {
         LinearLayout wellbeing=activity.column();wellbeing.setVisibility(android.view.View.GONE);
         advanced.addView(activity.button("身体状况 · 展开 / 收起",()->wellbeing.setVisibility(wellbeing.getVisibility()==android.view.View.GONE?android.view.View.VISIBLE:android.view.View.GONE)));
         advanced.addView(wellbeing);LinearLayout selfBox=card(wellbeing),partnerBox=card(wellbeing);
+        if(activity.tide()){
+            LinearLayout who=new LinearLayout(activity);wellbeing.addView(who,0);
+            Button me=activity.button("我的状态",()->{}),other=activity.button("对方状态",()->{});
+            who.addView(me,chipParams());who.addView(other,chipParams());
+            Runnable flip=()->{boolean mine=selfBox.getVisibility()!=android.view.View.VISIBLE;selfBox.setVisibility(mine?android.view.View.VISIBLE:android.view.View.GONE);partnerBox.setVisibility(mine?android.view.View.GONE:android.view.View.VISIBLE);WorkbuddyUi.style(me,mine);WorkbuddyUi.style(other,!mine);};
+            me.setOnClickListener(v->{if(selfBox.getVisibility()!=android.view.View.VISIBLE)flip.run();});other.setOnClickListener(v->{if(partnerBox.getVisibility()!=android.view.View.VISIBLE)flip.run();});flip.run();
+        }
         condition(selfBox,"本人",draft.selfCondition);condition(partnerBox,"对方",draft.partnerCondition);
         if(activity.settings().optString("profileGender","不设置").equals("男"))observedMaleCondition(selfBox,draft.selfCondition,false);
         if(showMalePartnerCondition())observedMaleCondition(partnerBox,draft.partnerCondition,true);
         EditText note=activity.field(advanced,"备注（可留空）",draft.note,131073);
         LinearLayout shell=activity.column();shell.setBackgroundColor(activity.bg);
-        shell.setPadding(activity.dp(12),activity.dp(16),activity.dp(12),activity.dp(12));shell.setBackground(Ui.stroke(activity.bg,activity.bg,24,activity));shell.addView(activity.text("补充这一次",20,activity.ink));
-        shell.addView(activity.text("已保存基础记录，补充本次细节",14,activity.muted));
+        shell.setPadding(activity.dp(12),activity.dp(16),activity.dp(12),activity.dp(12));shell.setBackground(Ui.stroke(activity.bg,activity.bg,24,activity));if(activity.lumi()){LinearLayout head=new LinearLayout(activity);head.setGravity(android.view.Gravity.CENTER_VERTICAL);head.addView(Studio.logo(activity,34));TextView h=activity.text("补充这一次",21,activity.ink);h.setPadding(activity.dp(10),0,0,0);WorkbuddyUi.strong(h);head.addView(h);shell.addView(head);}else shell.addView(activity.text("补充这一次",20,activity.ink));
+        if(!activity.tide()&&!activity.lumi())shell.addView(activity.text("已保存基础记录，补充本次细节",14,activity.muted));
         shell.addView(activity.text(draft.date+"  "+activity.val(draft.time)+" · 已保存",13,activity.muted));
         ScrollView scroll=new ScrollView(activity);scroll.setVerticalScrollBarEnabled(false);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(fields);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout actions=activity.column();actions.setPadding(activity.dp(16),activity.dp(8),activity.dp(16),0);
@@ -162,7 +177,9 @@ final class WorkbuddyRecordSheet {
             }
             if(!found)throw new IllegalStateException("这次记录已删除");
             latest.put("events",next);activity.vault.write(latest);activity.root=latest;dialog.dismiss();activity.show();
-        })));shell.addView(actions);
+        })));
+        if(activity.tide()||activity.lumi()){actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(0,activity.dp(6),0,0);for(int i=0;i<2;i++)actions.getChildAt(i).setLayoutParams(chipParams());}
+        shell.addView(actions);
         dialog=new LanguageDialog(activity).setView(shell).create();
         activity.dialogs.add(dialog);activity.activeSheet=dialog;
         dialog.setOnDismissListener(d->{if(activity.activeSheet==dialog)activity.activeSheet=null;activity.show();});

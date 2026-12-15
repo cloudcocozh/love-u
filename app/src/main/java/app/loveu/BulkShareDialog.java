@@ -14,7 +14,7 @@ final class BulkShareDialog {
  }
  static void show(MainActivity a,String type){a.attempt(()->{
   BulkShare.Plan initial=BulkShare.plan(a.root,type,false);final BulkShare.Plan[] plan={initial};LinearLayout content=a.column();content.setPadding(a.dp(18),a.dp(10),a.dp(18),a.dp(10));
-  TextView summary=a.text("",16,Ui.INK);summary.setTag("bulk-share-summary");content.addView(summary);CheckBox location=new LanguageViews.Check(a);location.setText("同时分享地点与坐标");Ui.styleToggle(location);if(type.equals("sex"))content.addView(location);
+  TextView summary=a.text("",16,Ui.INK);summary.setTag("bulk-share-summary");content.addView(summary);CheckBox location=new LanguageViews.Check(a);location.setText("包含场所名（不含坐标）");Ui.styleToggle(location);if(type.equals("sex"))content.addView(location);
   content.addView(a.text(type.equals("sex")?"日期、具体时间、时长、保护措施、标签、评分及高潮记录。私人备注和身体备注不分享。":"开始、结束、经量及疼痛。包含本人和代伴侣记录，分别标记归属；私人症状备注不分享。",13,Ui.MUTED));
   content.addView(a.text("已分享及已撤回的副本会跳过。本机原记录保留；这次确认不会开启自动分享。分批传送，对方确认接收后更新进度。",12,Ui.MUTED));
   ScrollView scroll=new ScrollView(a);scroll.addView(content);AlertDialog d=new LanguageDialog(a).setTitle(type.equals("sex")?"分享全部亲密记录":"分享所有经期记录").setView(scroll).setNegativeButton("取消",null).setPositiveButton("确认分享",null).create();a.dialogs.add(d);d.show();if(a.workbuddy())WorkbuddyUi.decorate(d);

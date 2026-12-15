@@ -15,8 +15,8 @@ android {
   applicationId 'app.loveu.privatejournal'
   minSdk 26
   targetSdk 35
-  versionCode 21
-  versionName '1.9.0'
+  versionCode 29
+  versionName '2.1.0'
   buildConfigField 'String', 'RELAY_BASE_URL', groovy.json.JsonOutput.toJson(relayUrl)
  }
  buildFeatures { buildConfig true }

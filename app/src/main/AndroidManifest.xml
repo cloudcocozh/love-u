@@ -9,7 +9,7 @@
  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
- <application android:name=".LoveUApplication" android:label="Love U" android:icon="@drawable/ic_loveu" android:theme="@style/AppTheme" android:dataExtractionRules="@xml/extraction_rules" android:allowBackup="false" android:fullBackupContent="false" android:supportsRtl="true">
+ <application android:name=".LoveUApplication" android:label="Love U" android:icon="@mipmap/love_u" android:roundIcon="@mipmap/love_u" android:theme="@style/AppTheme" android:dataExtractionRules="@xml/extraction_rules" android:allowBackup="false" android:fullBackupContent="false" android:supportsRtl="true">
   <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

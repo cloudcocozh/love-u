@@ -1,0 +1,6 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/love_u_peach"/>
+    <foreground>
+        <inset android:drawable="@drawable/love_u_studio" android:inset="16%"/>
+    </foreground>
+</adaptive-icon>

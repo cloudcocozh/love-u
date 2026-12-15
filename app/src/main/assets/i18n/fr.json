@@ -1372,5 +1372,16 @@
   "查看进行中的经期": "Voir les règles en cours",
   "私人日记": "Journal privé",
   "{0} 分钟": "{0} min",
-  "{0}分钟": "{0} min"
+  "{0}分钟": "{0} min",
+  "生物识别": "Biométrie",
+  "生物识别解锁": "Déverrouillage biométrique",
+  "开启生物识别解锁": "Activer la biométrie",
+  "关闭生物识别解锁": "Désactiver la biométrie",
+  "验证手机中的指纹或人脸": "Vérifiez votre empreinte ou votre visage",
+  "请先在手机设置中录入可用的指纹或人脸": "Enregistrez une empreinte ou un visage compatible dans les réglages du téléphone",
+  "生物识别暂不可用，请使用 PIN；可在解锁后重新开启": "Biométrie indisponible. Utilisez le PIN et réactivez-la après déverrouillage.",
+  "生物识别未完成，请使用 PIN": "Vérification incomplète. Utilisez le PIN.",
+  "生物识别未开启，请使用 PIN": "Biométrie désactivée. Utilisez le PIN.",
+  "请先设置 PIN，作为生物识别不可用时的备用解锁方式": "Définissez d’abord un PIN de secours",
+  "需验证 PIN；指纹或人脸由手机系统验证，应用不保存生物识别资料。": "Confirmez le PIN. Le téléphone vérifie votre empreinte ou visage ; l’app ne conserve aucune donnée biométrique."
 }

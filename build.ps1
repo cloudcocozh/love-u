@@ -13,7 +13,7 @@ if((Get-FileHash -LiteralPath $JsonJar -Algorithm SHA256).Hash -ne '3CF6CD6892E3
 $JsonJar=(Resolve-Path -LiteralPath $JsonJar).Path
 Push-Location $PSScriptRoot
 try {
- & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d tests\classes app\src\main\java\app\loveu\Domain.java app\src\main\java\app\loveu\Analytics.java tests\CoreTest.java tests\AnalyticsTest.java tests\ImportCheck.java app\src\main\java\app\loveu\RecordSearch.java tests\RecordSearchTest.java app\src\main\java\app\loveu\RecordCoverage.java tests\RecordCoverageTest.java app\src\main\java\app\loveu\SessionTime.java tests\SessionTimeTest.java app\src\main\java\app\loveu\TapGesture.java tests\TapGestureTest.java app\src\main\java\app\loveu\CoupleCrypto.java app\src\main\java\app\loveu\CoupleStateGuard.java tests\CoupleCryptoTest.java tests\CoupleStateGuardTest.java
+ & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d tests\classes app\src\main\java\app\loveu\Domain.java app\src\main\java\app\loveu\PlaceLabel.java app\src\main\java\app\loveu\Analytics.java tests\CoreTest.java tests\AnalyticsTest.java tests\ImportCheck.java app\src\main\java\app\loveu\RecordSearch.java tests\RecordSearchTest.java app\src\main\java\app\loveu\RecordCoverage.java tests\RecordCoverageTest.java app\src\main\java\app\loveu\SessionTime.java tests\SessionTimeTest.java app\src\main\java\app\loveu\TapGesture.java tests\TapGestureTest.java app\src\main\java\app\loveu\CoupleCrypto.java app\src\main\java\app\loveu\CoupleStateGuard.java tests\CoupleCryptoTest.java tests\CoupleStateGuardTest.java
  if($LASTEXITCODE -ne 0){throw 'Core compilation failed'}
  & "$env:JAVA_HOME\bin\java.exe" -cp tests\classes app.loveu.CoreTest
  if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
@@ -40,7 +40,7 @@ try {
  if($LASTEXITCODE -ne 0){throw "Proposal test compilation failed"}
  & "$env:JAVA_HOME\bin\java.exe" -cp "tests\classes;$jsonTest" app.loveu.CoupleProposalTest
  if($LASTEXITCODE -ne 0){throw "Proposal tests failed"}
- & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -cp $jsonTest -d tests\classes app\src\main\java\app\loveu\SharedCoupleRecords.java app\src\main\java\app\loveu\CoupleCrypto.java tests\SharedCoupleRecordsTest.java tests\SharedEncryptedRoundTripTest.java
+ & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -cp $jsonTest -d tests\classes app\src\main\java\app\loveu\PlaceLabel.java app\src\main\java\app\loveu\SharedCoupleRecords.java app\src\main\java\app\loveu\CoupleCrypto.java tests\SharedCoupleRecordsTest.java tests\SharedEncryptedRoundTripTest.java
  if($LASTEXITCODE -ne 0){throw "Shared record compilation failed"}
  & "$env:JAVA_HOME\bin\java.exe" -cp "tests\classes;$jsonTest" app.loveu.SharedCoupleRecordsTest
  if($LASTEXITCODE -ne 0){throw "Shared record tests failed"}
@@ -56,6 +56,20 @@ try {
  if($LASTEXITCODE -ne 0){throw 'Bulk sharing tests compilation failed'}
  & "$env:JAVA_HOME\bin\java.exe" -cp "tests\classes;$jsonTest" app.loveu.BulkShareTest
  if($LASTEXITCODE -ne 0){throw 'Bulk sharing tests failed'}
+ & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d tests\classes app\src\main\java\app\loveu\UnlockSession.java tests\UnlockSessionTest.java
+ if($LASTEXITCODE -ne 0){throw 'Unlock session compilation failed'}
+ & "$env:JAVA_HOME\bin\java.exe" -cp tests\classes app.loveu.UnlockSessionTest
+ if($LASTEXITCODE -ne 0){throw 'Unlock session tests failed'}
+ & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -cp tests\classes -d tests\classes app\src\main\java\app\loveu\PlaceLabel.java tests\PlaceLabelTest.java tests\MonthIndexTest.java
+ if($LASTEXITCODE -ne 0){throw 'Polish domain tests compilation failed'}
+ & "$env:JAVA_HOME\bin\java.exe" -cp tests\classes app.loveu.PlaceLabelTest
+ if($LASTEXITCODE -ne 0){throw 'Place labels failed'}
+ & "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d tests\classes app\src\main\java\app\loveu\LocationDiagnosticReport.java tests\LocationDiagnosticReportTest.java
+ if($LASTEXITCODE -ne 0){throw 'Location diagnostic compilation failed'}
+ & "$env:JAVA_HOME\bin\java.exe" -cp tests\classes app.loveu.LocationDiagnosticReportTest
+ if($LASTEXITCODE -ne 0){throw 'Location diagnostic tests failed'}
+ & "$env:JAVA_HOME\bin\java.exe" -cp tests\classes app.loveu.MonthIndexTest
+ if($LASTEXITCODE -ne 0){throw 'Monthly parity failed'}
  $gradleArgs=@("--no-daemon","assembleDebug","assembleRelease","lintRelease")
  if($Offline){$gradleArgs += "--offline"}
  & "$PSScriptRoot/gradlew.bat" @gradleArgs
